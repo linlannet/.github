@@ -8,21 +8,23 @@
 
 | Repository | Positioning | Stack | Version |
 | --- | --- | --- | --- |
-| [dsh-java](https://github.com/linlannet/dsh-java) | Self-contained Agent Harness (server + web console) | Java 17 · Spring Boot 3.5.16 · Maven | 0.2.2 |
+| [dsh-java](https://github.com/linlannet/dsh-java) | Self-contained Agent Harness (server + web console) | Java 17 · Spring Boot 3.5.16 · Maven | 0.2.3 |
 | [dsh-java-plugins](https://github.com/linlannet/dsh-java-plugins) | Java native plugins (MySQL / OceanBase / Dameng / Mall) | Java 17 · Spring Boot · SPI | 0.2.2 |
-| [dsh-java-desktop](https://github.com/linlannet/dsh-java-desktop) | Desktop workbench with bundled agent runtime | Tauri 2 · React 19 · TypeScript | 0.2.2 |
-| [dsh-java-mobile](https://github.com/linlannet/dsh-java-mobile) | Multi-platform shells: Android / iOS / HarmonyOS / mini-program | Tauri 2 Mobile · ArkWeb · Taro 4 | 0.1.0 |
+| [dsh-rust](https://github.com/linlannet/dsh-rust) | Rust Agent Harness: HTTP/SSE service + ReAct loop + SQLite persistence/replay | Rust 1.85 · Edition 2024 · Axum 0.8 · Tokio · rusqlite | 0.2.1 |
+| [dsh-desktop](https://github.com/linlannet/dsh-desktop) | Desktop workbench with bundled agent runtime | Tauri 2 · React 19 · TypeScript | 0.2.3 |
+| [dsh-mobile](https://github.com/linlannet/dsh-mobile) | Multi-platform shells: Android / iOS / HarmonyOS / mini-program | Tauri 2 Mobile · ArkWeb · Taro 4 | 0.2.2 |
 | [dsh-java-release](https://github.com/linlannet/dsh-java-release) | Ready-to-run release bundle | Shell · Spring Boot JAR · H2/MySQL | 0.2.2 |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  Desktop["dsh-java-desktop\n(Tauri 2 + React)"] -->|local/remote HTTP+SSE| Server["dsh-java\n(Agent Harness)"]
-  Mobile["dsh-java-mobile\n(Tauri / ArkWeb / mini-program)"] -->|device pairing + Bearer| Server
+  Desktop["dsh-desktop\n(Tauri 2 + React)"] -->|local/remote HTTP+SSE| Server["dsh-java\n(Java Agent Harness)"]
+  Mobile["dsh-mobile\n(Tauri / ArkWeb / mini-program)"] -->|device pairing + Bearer| Server
   Server --> Plugins["dsh-java-plugins"]
   Server --> Skills["Built-in skills\n(dsh-onto-team / md-wecan / read-smart)"]
   Release["dsh-java-release"] -->|copy artifacts| Server
+  Rust["dsh-rust\n(Rust Agent Harness · 8090)"] -. Rust implementation of the same Harness contract .-> Server
 ```
 
 ## Quick Start
@@ -42,22 +44,27 @@ cd dsh-java-release
 - Three extension modes: Java native, Node sidecar, MCP
 - Event-sourced sessions — replayable and auditable
 - One UI artifact shared by desktop, mobile, HarmonyOS and mini-program
+- Dual-language Harness implementations: Java (`dsh-java`) and Rust (`dsh-rust`), evolving independently on the same contract
 
 ## Ontology Knowledge Engineering (Ontology Ecosystem)
 
-The ontology knowledge engineering uses a **Java / Python dual-stack peer implementation**: both stacks share the same contract and table schema but differ in tech stack. Each stack is split into a "platform layer" (base + flow + domain capability packages) and a "project layer SIIS" (four business domains + Harness tools). The platform layer mounts 3 + 12 atomic tools via the `dsh-java` (8090) Agent.
+The ontology knowledge engineering is built on the **deepseek-harness** Agent Harness. `dsh-java` (Java), `dsh-rust` (Rust) and `dsh-ontology` (Python) are its three language re-implementations. On top of these harnesses sit the ontology stacks: `dsh-java-ontology` (Java platform, depends on `dsh-java`) extends `dsh-ontolab-siis` (Java SIIS); `dsh-ontology` (Python platform) extends `dsh-ontots-siis` (Python SIIS). The Java and Python stacks are dual-stack peers — same contract, same tables.
 
 ```mermaid
-flowchart LR
-  Agent["dsh-java\n(Agent Harness · 8090)"]
-  Agent -->|mounts 3 tools| JPlat["dsh-java-ontology\nJava platform · 8100"]
-  Agent -->|mounts 12 tools| JSIIS["dsh-ontolab-siis\nJava SIIS project · 8101"]
-  Agent -->|mounts 3 tools| PyPlat["dsh-ontology\nPython platform · 8093"]
-  Agent -->|mounts 12 tools| PySIIS["dsh-ontots-siis\nPython SIIS project · 8094"]
-  JPlat -->|same contract / same tables| JSIIS
-  PyPlat -->|HTTP reuse| PySIIS
-  JPlat -. dual-stack peer .-> PyPlat
-  JSIIS -. dual-stack peer .-> PySIIS
+flowchart TB
+  DH["deepseek-harness<br>(Agent Harness base)"]
+  JAVA["dsh-java<br>(Java re-implementation of deepseek-harness)"]
+  JO["dsh-java-ontology<br>Java platform · 8100"]
+  JS["dsh-ontolab-siis<br>Java SIIS project · 8101"]
+  PO["dsh-ontology<br>Python platform · 8093"]
+  PS["dsh-ontots-siis<br>Python SIIS project · 8094"]
+  JAVA -->|Java port| DH
+  JO -->|depends on| JAVA
+  JO -->|extends| JS
+  PO -->|Python port · depends on| DH
+  PO -->|extends| PS
+  JO -. dual-stack peer .-> PO
+  JS -. dual-stack peer .-> PS
 ```
 
 | Repository | Positioning | Stack | Version | Port |
@@ -88,11 +95,87 @@ flowchart LR
 
 | Repository | Positioning | Stack | Version |
 | --- | --- | --- | --- |
-| [linlan-eframe](https://github.com/linlannet/linlan-eframe) | Enterprise full-stack framework: Spring Boot multi-module backend + Vue3 admin frontend, with org/role/permission/codegen/quartz | Java 17 · Spring Boot 3.5.8 · MyBatis · Vue3 · Element Plus | 1.2.3 |
+| [linlan-eframe](https://github.com/linlannet/linlan-eframe) | Enterprise full-stack framework: Spring Boot multi-module backend + Vue3 admin frontend, with org/role/permission/codegen/quartz | Java 17 · Spring Boot 3.5.16 · MyBatis · Vue3 · Element Plus | 1.2.3 |
 | [linlan-xiaolan](https://github.com/linlannet/linlan-xiaolan) | "Lan Life / Xiao Lan Life" full-stack product: official content, ledger, wishes, reminders + uni-app x mobile | Java 17 · Spring Boot · MyBatis · uni-app x (UVue / UTS) | 1.2.3 |
 | [linlan-net](https://github.com/linlannet/linlan-net) | LINLAN Info official website frontend: solutions / services / footprint / news SPA | Vue 3.5 · TypeScript · Vite 6 | 1.0.0 |
 | [vue-base](https://github.com/linlannet/vue-base) | Frontend component library: base support `lib-vue-base` + pluggable code editor core `ll-editor` | Vue3 · TypeScript · Pinia · Monaco Editor | 1.1.1 |
 | [linlan-skills](https://github.com/linlannet/linlan-skills) | AI dev skill packs: eframe-dev / excel / drawio-design / pdf / assist-pilot / read-smart / md-assist / dsh-onto-team | AI Skills · ClawHub · OpenClaw | v2.4 |
+
+## Enterprise Identity Platform (IAM/SSO · BuddyOne)
+
+`linlan-emis` (codename **BuddyOne**) is a standalone multi-tenant identity and access management platform — the **unified identity provider (IdP/SSO)** for the Linlan family: DSH-Desktop logs in as an OIDC public client; dsh-java / linlan-xiaolan act as OAuth2 resource servers consuming its JWTs. Its stack aligns with dsh-java (Spring Boot 3.5.16 / Java 17 / MyBatis 3.0.5).
+
+| Repository | Positioning | Stack | Version | Port |
+| --- | --- | --- | --- | --- |
+| [linlan-emis](https://github.com/linlannet/linlan-emis) | Enterprise multi-tenant IAM/SSO: local accounts + OAuth2/OIDC authorization server + multi-tenancy + basic roles | Java 17 · Spring Boot 3.5.16 · MyBatis 3.0.5 · JJWT 0.12.6 · SAS 1.x · MySQL/H2 | 1.0.0 | 8080 |
+
+### Project Structure
+
+```text
+linlan-emis/
+├── backend/                          # Spring Boot app (emis-backend)
+│   ├── pom.xml
+│   └── src/main/
+│       ├── java/net/linlan/emis/
+│       │   ├── EmisApplication.java
+│       │   ├── common/               # Result (unified response), TenantContext (tenant context)
+│       │   ├── config/               # DataInitializer (default accounts/tenant seed)
+│       │   ├── plat/config/          # WebMvcConfig (interceptor + tenant header passthrough)
+│       │   ├── security/             # EmisUserDetails / Service / SecurityConfig
+│       │   └── user/
+│       │       ├── controller/       # AuthController / UserController / DemoController
+│       │       ├── dto/              # LoginRequest/Response · RegisterRequest · UserInfoResponse
+│       │       ├── entity/           # EmisUser (merged user/tenant/role)
+│       │       ├── mapper/           # EmisUserMapper (MyBatis)
+│       │       ├── service/          # UserService
+│       │       └── security/         # JwtUtil · JwtAuthenticationFilter · @RequiresRole · @PublicApi · RoleInterceptor
+│       └── resources/                # application.yml · application-standalone.yml · schema.sql
+├── test-client/                      # Demo OIDC authorization-code client (reference for DSH-Desktop)
+├── docs/1.0.0/                       # Design set (spec/design/tasks/release-notes) + 01~04 design
+├── scripts/                          # package.sh · start-local-jar.sh · start-mysql-jar.sh · verify-oidc.sh
+├── frontend/                         # Web console (placeholder)
+├── py-api/                           # Python API (placeholder)
+└── AGENTS.md · llms.txt · README.en.md · CHANGELOG.md · LICENSE
+```
+
+### Architecture
+
+BuddyOne is split into four clean responsibility layers — Authentication → Authorization → Tenant → Role — with fail-closed defaults (`@RequiresRole` and `RoleInterceptor` deny by default):
+
+```mermaid
+flowchart TB
+  subgraph Client["Consumers"]
+    D["DSH-Desktop<br>OIDC public client"]
+    R["dsh-java / linlan-xiaolan<br>OAuth2 resource server"]
+  end
+  subgraph IdP["linlan-emis (BuddyOne) · IAM/SSO platform"]
+    AuthN["① AuthN layer<br>local BCrypt accounts · social/OTP/MFA (planned)"]
+    AuthZ["② AuthZ layer<br>SAS 1.x · OIDC endpoints + JWKS-signed JWT"]
+    Tenant["③ Tenant layer<br>tenant_id core · TenantContext · row-level isolation"]
+    Role["④ Role layer<br>role_level(0 lead/1 researcher/2 guest)<br>@RequiresRole · RoleInterceptor(fail-closed)"]
+    Store[("EmisUser(tenant_id, role_level)<br>MyBatis · MySQL/H2")]
+    AuthN --> AuthZ --> Tenant --> Role
+    Role --> Store
+  end
+  D -->|OIDC auth code| AuthZ
+  R -->|Bearer JWT · JWKS verify| AuthZ
+```
+
+- **Authentication**: local accounts (BCrypt); social login / OTP / MFA planned.
+- **Authorization**: standard OAuth2 + OIDC authorization server (SAS 1.x) issuing access/refresh/id_token (JWT, JWKS-verifiable).
+- **Multi-tenancy**: `tenant_id` core + `TenantContext` + row-level isolation.
+- **Basic roles**: `role_level` (0 lead / 1 researcher / 2 guest) as cross-product unified semantics.
+
+> Evolution: P0 (done) minimal skeleton — local login + JJWT + tenant/role; P2 upgrades to standard SAS 1.x OIDC/JWKS and refactors downstream into clients/resource servers; P3 hard-isolates `tenant_id` and aligns permission semantics.
+
+### Positioning in the Family
+
+```mermaid
+flowchart LR
+  Desktop["dsh-desktop"] -->|OIDC public client| IdP["linlan-emis (BuddyOne)<br>IAM/SSO · 8080"]
+  XL["linlan-xiaolan"] -->|OIDC client| IdP
+  DJ["dsh-java"] -->|resource server · JWKS verify| IdP
+```
 
 ## Docs & AI Entry Points
 
@@ -103,4 +186,4 @@ flowchart LR
 
 ## Keywords
 
-Agent Harness · ReAct · AI Agent · LLM · MCP · Plugin · Spring Boot · Java · Tauri · React · HarmonyOS · ArkWeb · WeChat Mini Program · Taro · EFRAME · Vue3 · uni-app · Monaco · Skills · ClawHub · Corporate Website
+Agent Harness · ReAct · AI Agent · LLM · MCP · Plugin · Spring Boot · Java · Rust · Axum · Tokio · SQLite · Tauri · React · HarmonyOS · ArkWeb · WeChat Mini Program · Taro · EFRAME · Vue3 · uni-app · Monaco · Skills · ClawHub · Corporate Website · IAM · SSO · OIDC · OAuth2 · Multi-tenant

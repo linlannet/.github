@@ -8,21 +8,23 @@
 
 | 仓库 | 定位 | 技术栈 | 版本 |
 | --- | --- | --- | --- |
-| [dsh-java](https://github.com/linlannet/dsh-java) | 可独立运行的 Agent Harness（服务端 + Web 控制台） | Java 17 · Spring Boot 3.5.16 · Maven | 0.2.2 |
+| [dsh-java](https://github.com/linlannet/dsh-java) | 可独立运行的 Agent Harness（服务端 + Web 控制台） | Java 17 · Spring Boot 3.5.16 · Maven | 0.2.3 |
 | [dsh-java-plugins](https://github.com/linlannet/dsh-java-plugins) | Java 原生插件集合（MySQL / OceanBase / Dameng / Mall） | Java 17 · Spring Boot · SPI | 0.2.2 |
-| [dsh-java-desktop](https://github.com/linlannet/dsh-java-desktop) | 桌面工作台（内置 Agent Runtime） | Tauri 2 · React 19 · TypeScript | 0.2.2 |
-| [dsh-java-mobile](https://github.com/linlannet/dsh-java-mobile) | Android / iOS / HarmonyOS / 小程序多端壳 | Tauri 2 Mobile · ArkWeb · Taro 4 | 0.1.0 |
+| [dsh-rust](https://github.com/linlannet/dsh-rust) | Rust 版 Agent Harness：HTTP/SSE 服务 + ReAct 闭环 + SQLite 持久化回放 | Rust 1.85 · Edition 2024 · Axum 0.8 · Tokio · rusqlite | 0.2.1 |
+| [dsh-desktop](https://github.com/linlannet/dsh-desktop) | 桌面工作台（内置 Agent Runtime） | Tauri 2 · React 19 · TypeScript | 0.2.3 |
+| [dsh-mobile](https://github.com/linlannet/dsh-mobile) | Android / iOS / HarmonyOS / 小程序多端壳 | Tauri 2 Mobile · ArkWeb · Taro 4 | 0.2.2 |
 | [dsh-java-release](https://github.com/linlannet/dsh-java-release) | 可直接运行/发布的发行包 | Shell · Spring Boot JAR · H2/MySQL | 0.2.2 |
 
 ## 架构关系
 
 ```mermaid
 flowchart LR
-  Desktop["dsh-java-desktop\n(Tauri 2 + React)"] -->|内嵌/远程 HTTP+SSE| Server["dsh-java\n(Agent Harness)"]
-  Mobile["dsh-java-mobile\n(Tauri / ArkWeb / 小程序)"] -->|设备配对 + Bearer| Server
+  Desktop["dsh-desktop\n(Tauri 2 + React)"] -->|内嵌/远程 HTTP+SSE| Server["dsh-java\n(Java Agent Harness)"]
+  Mobile["dsh-mobile\n(Tauri / ArkWeb / 小程序)"] -->|设备配对 + Bearer| Server
   Server --> Plugins["dsh-java-plugins"]
   Server --> Skills["内置 Skills\n(dsh-onto-team / md-wecan / read-smart)"]
   Release["dsh-java-release"] -->|拷贝构件| Server
+  Rust["dsh-rust\n(Rust Agent Harness · 8090)"] -. 同一 Harness 契约的 Rust 实现 .-> Server
 ```
 
 ## 快速开始
@@ -42,22 +44,27 @@ cd dsh-java-release
 - Java 原生 / Node sidecar / MCP 三种扩展方式
 - 事件溯源会话，可回放、可审计
 - 桌面、移动、鸿蒙、小程序共用同一份 UI 产物，一套业务多端落地
+- Harness 双语言实现：Java（`dsh-java`）与 Rust（`dsh-rust`），同契约独立演进
 
 ## 本体知识工程（Ontology 生态）
 
-本体知识工程采用 **Java / Python 双栈对等实现**：两栈同契约、同表结构、不同技术栈。每栈分「平台层」（base + flow + 领域能力包）与「项目层 SIIS」（四域业务 + Harness 工具），平台层经 `dsh-java`（8090）的 Agent 挂载 3 + 12 个原子工具。
+本体知识工程以 **deepseek-harness** Agent Harness 为基座。`dsh-java`（Java）、`dsh-rust`（Rust）、`dsh-ontology`（Python）是该基座的三语言复刻版本。在此基座之上构建本体双栈：`dsh-java-ontology`（Java 平台层，依赖 `dsh-java`）扩展 `dsh-ontolab-siis`（Java SIIS 项目层）；`dsh-ontology`（Python 平台层）扩展 `dsh-ontots-siis`（Python SIIS 项目层）。Java 与 Python 两栈为双栈对等实现（同契约、同表结构）。
 
 ```mermaid
-flowchart LR
-  Agent["dsh-java\n(Agent Harness · 8090)"]
-  Agent -->|挂载 3 工具| JPlat["dsh-java-ontology\nJava 平台层 · 8100"]
-  Agent -->|挂载 12 工具| JSIIS["dsh-ontolab-siis\nJava SIIS 项目层 · 8101"]
-  Agent -->|挂载 3 工具| PyPlat["dsh-ontology\nPython 平台层 · 8093"]
-  Agent -->|挂载 12 工具| PySIIS["dsh-ontots-siis\nPython SIIS 项目层 · 8094"]
-  JPlat -->|同契约 / 同表| JSIIS
-  PyPlat -->|HTTP 复用| PySIIS
-  JPlat -. 双栈对等 .-> PyPlat
-  JSIIS -. 双栈对等 .-> PySIIS
+flowchart TB
+  DH["deepseek-harness<br>(Agent Harness 基座)"]
+  JAVA["dsh-java<br>(deepseek-harness 的 Java 复刻)"]
+  JO["dsh-java-ontology<br>Java 平台层 · 8100"]
+  JS["dsh-ontolab-siis<br>Java SIIS 项目层 · 8101"]
+  PO["dsh-ontology<br>Python 平台层 · 8093"]
+  PS["dsh-ontots-siis<br>Python SIIS 项目层 · 8094"]
+  JAVA -->|Java 复刻| DH
+  JO -->|依赖| JAVA
+  JO -->|扩展| JS
+  PO -->|Python 复刻 · 依赖| DH
+  PO -->|扩展| PS
+  JO -. 双栈对等 .-> PO
+  JS -. 双栈对等 .-> PS
 ```
 
 | 仓库 | 定位 | 技术栈 | 版本 | 端口 |
@@ -88,11 +95,87 @@ flowchart LR
 
 | 仓库 | 定位 | 技术栈 | 版本 |
 | --- | --- | --- | --- |
-| [linlan-eframe](https://github.com/linlannet/linlan-eframe) | 企业级全栈支撑框架：Spring Boot 后端多模块 + Vue3 管理前端，内置机构 / 角色 / 权限 / 代码生成 / 定时任务 | Java 17 · Spring Boot 3.5.8 · MyBatis · Vue3 · Element Plus | 1.2.3 |
+| [linlan-eframe](https://github.com/linlannet/linlan-eframe) | 企业级全栈支撑框架：Spring Boot 后端多模块 + Vue3 管理前端，内置机构 / 角色 / 权限 / 代码生成 / 定时任务 | Java 17 · Spring Boot 3.5.16 · MyBatis · Vue3 · Element Plus | 1.2.3 |
 | [linlan-xiaolan](https://github.com/linlannet/linlan-xiaolan) | 「览生活 / 小览生活」全栈产品：官网内容、记账本、心愿、提醒 + uni-app x 移动端 | Java 17 · Spring Boot · MyBatis · uni-app x（UVue / UTS） | 1.2.3 |
 | [linlan-net](https://github.com/linlannet/linlan-net) | 麟览信息官网前端：解决方案 / 服务能力 / 业务足迹 / 新闻动态单页应用 | Vue 3.5 · TypeScript · Vite 6 | 1.0.0 |
 | [vue-base](https://github.com/linlannet/vue-base) | 前端公共组件库：基础支撑组件 `lib-vue-base` + 插件化代码编辑器内核 `ll-editor` | Vue3 · TypeScript · Pinia · Monaco Editor | 1.1.1 |
 | [linlan-skills](https://github.com/linlannet/linlan-skills) | AI 辅助开发技能包：eframe-dev / excel / drawio-design / pdf / assist-pilot / read-smart / md-assist / dsh-onto-team | AI Skills · ClawHub · OpenClaw | v2.4 |
+
+## 企业身份中台（IAM/SSO · BuddyOne）
+
+`linlan-emis`（代号 **BuddyOne**）是独立部署的多租户身份与访问管理中台，作为 Linlan 产品家族的**统一身份提供商（IdP/SSO）**：DSH-Desktop 以 OIDC 公共客户端登录；dsh-java / linlan-xiaolan 作为 OAuth2 资源服务器消费其签发的 JWT。技术栈与 dsh-java 对齐（Spring Boot 3.5.16 / Java 17 / MyBatis 3.0.5）。
+
+| 仓库 | 定位 | 技术栈 | 版本 | 端口 |
+| --- | --- | --- | --- | --- |
+| [linlan-emis](https://github.com/linlannet/linlan-emis) | 企业多租户 IAM/SSO 中台：本地账号 + OAuth2/OIDC 授权服务器 + 多租户 + 基础角色 | Java 17 · Spring Boot 3.5.16 · MyBatis 3.0.5 · JJWT 0.12.6 · SAS 1.x · MySQL/H2 | 1.0.0 | 8080 |
+
+### 工程结构
+
+```text
+linlan-emis/
+├── backend/                          # Spring Boot 应用（emis-backend）
+│   ├── pom.xml
+│   └── src/main/
+│       ├── java/net/linlan/emis/
+│       │   ├── EmisApplication.java
+│       │   ├── common/               # Result（统一响应）、TenantContext（租户上下文）
+│       │   ├── config/               # DataInitializer（默认账号/租户播种）
+│       │   ├── plat/config/          # WebMvcConfig（拦截器 + 租户 Header 透传）
+│       │   ├── security/             # EmisUserDetails / Service / SecurityConfig
+│       │   └── user/
+│       │       ├── controller/       # AuthController / UserController / DemoController
+│       │       ├── dto/              # LoginRequest/Response · RegisterRequest · UserInfoResponse
+│       │       ├── entity/           # EmisUser（合并用户/租户/角色）
+│       │       ├── mapper/           # EmisUserMapper（MyBatis）
+│       │       ├── service/          # UserService
+│       │       └── security/         # JwtUtil · JwtAuthenticationFilter · @RequiresRole · @PublicApi · RoleInterceptor
+│       └── resources/                # application.yml · application-standalone.yml · schema.sql
+├── test-client/                      # 演示 OIDC 授权码客户端（对标 DSH-Desktop 接入）
+├── docs/1.0.0/                       # 设计四件套（spec/design/tasks/release-notes）+ 01~04 设计
+├── scripts/                          # package.sh · start-local-jar.sh · start-mysql-jar.sh · verify-oidc.sh
+├── frontend/                         # Web 控制台（占位）
+├── py-api/                           # Python API（占位）
+└── AGENTS.md · llms.txt · README.en.md · CHANGELOG.md · LICENSE
+```
+
+### 架构
+
+BuddyOne 按「认证 → 授权 → 租户 → 角色」四层职责划分，边界清晰、默认失败拒绝（`@RequiresRole` 与 `RoleInterceptor` 默认拒绝越权）：
+
+```mermaid
+flowchart TB
+  subgraph Client["接入方"]
+    D["DSH-Desktop<br>OIDC 公共客户端"]
+    R["dsh-java / linlan-xiaolan<br>OAuth2 资源服务器"]
+  end
+  subgraph IdP["linlan-emis (BuddyOne) · IAM/SSO 中台"]
+    AuthN["① 认证层<br>本地账号 BCrypt · 第三方/OTP/MFA（规划）"]
+    AuthZ["② 授权层<br>SAS 1.x · OIDC 端点 + JWKS 签发 JWT"]
+    Tenant["③ 租户层<br>tenant_id 内核 · TenantContext · 行级隔离"]
+    Role["④ 角色层<br>role_level(0 主任/1 研究员/2 访客)<br>@RequiresRole · RoleInterceptor(fail-closed)"]
+    Store[("EmisUser(tenant_id, role_level)<br>MyBatis · MySQL/H2")]
+    AuthN --> AuthZ --> Tenant --> Role
+    Role --> Store
+  end
+  D -->|OIDC 授权码| AuthZ
+  R -->|Bearer JWT · JWKS 验签| AuthZ
+```
+
+- **认证（Authentication）**：本地账号（BCrypt），第三方联合登录 / OTP / MFA 规划中。
+- **授权（Authorization）**：标准 OAuth2 + OIDC 授权服务器（SAS 1.x），签发 access/refresh/id_token（JWT，JWKS 可验）。
+- **多租户**：`tenant_id` 内核 + `TenantContext` + 行级隔离。
+- **基础角色**：`role_level`（0 主任 / 1 研究员 / 2 访客）作为跨产品统一语义。
+
+> 演进：P0（已落地）最小骨架——本地登录 + JJWT 签发 + 租户/角色；P2 升级为 SAS 1.x 标准 OIDC/JWKS，下游改造为客户端/资源服务器；P3 做 `tenant_id` 硬隔离与权限语义对齐。
+
+### 在家族中的定位
+
+```mermaid
+flowchart LR
+  Desktop["dsh-desktop"] -->|OIDC 公共客户端| IdP["linlan-emis (BuddyOne)<br>IAM/SSO · 8080"]
+  XL["linlan-xiaolan"] -->|OIDC 客户端| IdP
+  DJ["dsh-java"] -->|资源服务器 · JWKS 验签| IdP
+```
 
 ## 文档与 AI 入口
 
@@ -103,4 +186,4 @@ flowchart LR
 
 ## Keywords
 
-Agent Harness · ReAct · AI Agent · LLM · MCP · Plugin · Spring Boot · Java · Tauri · React · HarmonyOS · ArkWeb · WeChat Mini Program · Taro · EFRAME · Vue3 · uni-app · Monaco · Skills · ClawHub · Corporate Website
+Agent Harness · ReAct · AI Agent · LLM · MCP · Plugin · Spring Boot · Java · Rust · Axum · Tokio · SQLite · Tauri · React · HarmonyOS · ArkWeb · WeChat Mini Program · Taro · EFRAME · Vue3 · uni-app · Monaco · Skills · ClawHub · Corporate Website · IAM · SSO · OIDC · OAuth2 · Multi-tenant
