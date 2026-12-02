@@ -1,4 +1,4 @@
-# Linlan · DSH Java
+# Linlan · DSH JAVA/RUST · Desktop · Mobile · EFRAME · EMIS
 
 > 一套可独立运行的 Java Agent Harness 生态：服务端、插件、桌面端、多端壳与发行包。
 
@@ -8,12 +8,26 @@
 
 | 仓库 | 定位 | 技术栈 | 版本 |
 | --- | --- | --- | --- |
-| [dsh-java](https://github.com/linlannet/dsh-java) | 可独立运行的 Agent Harness（服务端 + Web 控制台） | Java 17 · Spring Boot 3.5.16 · Maven | 0.2.3 |
-| [dsh-java-plugins](https://github.com/linlannet/dsh-java-plugins) | Java 原生插件集合（MySQL / OceanBase / Dameng / Mall） | Java 17 · Spring Boot · SPI | 0.2.2 |
-| [dsh-rust](https://github.com/linlannet/dsh-rust) | Rust 版 Agent Harness：HTTP/SSE 服务 + ReAct 闭环 + SQLite 持久化回放 | Rust 1.85 · Edition 2024 · Axum 0.8 · Tokio · rusqlite | 0.2.1 |
+| [dsh-rust](https://github.com/linlannet/dsh-rust) | Rust 版 Agent Harness：HTTP/SSE 服务 + ReAct 闭环 + SQLite 持久化回放 | Rust 1.85 · Edition 2024 · Axum 0.8 · Tokio · rusqlite | 0.2.3 |
 | [dsh-desktop](https://github.com/linlannet/dsh-desktop) | 桌面工作台（内置 Agent Runtime） | Tauri 2 · React 19 · TypeScript | 0.2.3 |
 | [dsh-mobile](https://github.com/linlannet/dsh-mobile) | Android / iOS / HarmonyOS / 小程序多端壳 | Tauri 2 Mobile · ArkWeb · Taro 4 | 0.2.2 |
+| [dsh-java](https://github.com/linlannet/dsh-java) | 可独立运行的 Agent Harness（服务端 + Web 控制台） | Java 17 · Spring Boot 3.5.16 · Maven | 0.2.3 |
+| [dsh-java-plugins](https://github.com/linlannet/dsh-java-plugins) | Java 原生插件集合（MySQL / OceanBase / Dameng / Mall） | Java 17 · Spring Boot · SPI | 0.2.2 |
 | [dsh-java-release](https://github.com/linlannet/dsh-java-release) | 可直接运行/发布的发行包 | Shell · Spring Boot JAR · H2/MySQL | 0.2.2 |
+
+## 最近更新与在研（2026-12）
+
+**已发布 / 已落地**
+
+- **dsh-desktop 0.2.3**：连接器账号授权与诊断（对齐 dsh-java `ConnectorController`）、EMIS 企业身份 OIDC 登录（PKCE + JWKS）、登录态跨重启保持；智能体运行时新增 `ManagedRust` sidecar（Java JAR 缺失可自动回退 Rust）；深链 `dsh://` 全链路打通；LOGO 统一为纯 LL + Dock squircle 白底；CI 构建跨平台化（Windows/Linux/macOS 签名分支）；全端图标派生规则统一
+- **dsh-java 0.2.3**：连接器控制器与账号体系、OIDC 资源服务器；Spring Boot 3.5.16 基线
+- **dsh-rust 0.2.3**：HTTP/SSE + ReAct + SQLite 回放；与 Java 版同契约，可经 `DSH_AGENT_RUNTIME=rust` 作为 desktop sidecar 启用
+- **dsh-mobile 0.2.2**：多端壳统一消费 desktop H5 产物；iOS 离线构建脚本（`scripts/ios-build-offline.sh`）解决无网络 / 无 Developer Team 环境下的模拟器构建
+
+**正在开发（working tree，尚未发版）**
+
+- **移动端 UI（mobile shell，宿主为 dsh-desktop 的 React 产物）**：对标 iOS / App Store 风格重构——大标题与设置图标同行、发现页分组列表（我的文件 / 数字人 / 技能 / 连接器）、底部 Tab 暂移除「项目」、设置页汉字图标改为苹果 SF Symbols 风格线性 SVG；输入框改为大圆角卡片（placeholder「发消息或按住说话…」、＋ / 模型胶囊 / 麦克风 / 紫色语音键）；修复设置页返回死循环与子项无法进入配置页
+- **移动端 H5 投递链路**：`dsh-desktop npm run build` → `dsh-mobile npm run h5:meta` → `npm run deploy:h5`（`h5-dist/` + `harmony/rawfile/h5/` 双宿主 hash 一致）→ 重新编译移动端 App 才会内嵌新 UI
 
 ## 架构关系
 

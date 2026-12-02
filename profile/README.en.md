@@ -1,4 +1,4 @@
-# Linlan · DSH Java
+# Linlan · DSH JAVA/RUST · Desktop · Mobile · EFRAME · EMIS
 
 > A self-contained Java Agent Harness ecosystem: server, plugins, desktop client, multi-platform shells and release bundle.
 
@@ -8,12 +8,26 @@
 
 | Repository | Positioning | Stack | Version |
 | --- | --- | --- | --- |
-| [dsh-java](https://github.com/linlannet/dsh-java) | Self-contained Agent Harness (server + web console) | Java 17 · Spring Boot 3.5.16 · Maven | 0.2.3 |
-| [dsh-java-plugins](https://github.com/linlannet/dsh-java-plugins) | Java native plugins (MySQL / OceanBase / Dameng / Mall) | Java 17 · Spring Boot · SPI | 0.2.2 |
-| [dsh-rust](https://github.com/linlannet/dsh-rust) | Rust Agent Harness: HTTP/SSE service + ReAct loop + SQLite persistence/replay | Rust 1.85 · Edition 2024 · Axum 0.8 · Tokio · rusqlite | 0.2.1 |
+| [dsh-rust](https://github.com/linlannet/dsh-rust) | Rust Agent Harness: HTTP/SSE service + ReAct loop + SQLite persistence/replay | Rust 1.85 · Edition 2024 · Axum 0.8 · Tokio · rusqlite | 0.2.3 |
 | [dsh-desktop](https://github.com/linlannet/dsh-desktop) | Desktop workbench with bundled agent runtime | Tauri 2 · React 19 · TypeScript | 0.2.3 |
 | [dsh-mobile](https://github.com/linlannet/dsh-mobile) | Multi-platform shells: Android / iOS / HarmonyOS / mini-program | Tauri 2 Mobile · ArkWeb · Taro 4 | 0.2.2 |
+| [dsh-java](https://github.com/linlannet/dsh-java) | Self-contained Agent Harness (server + web console) | Java 17 · Spring Boot 3.5.16 · Maven | 0.2.3 |
+| [dsh-java-plugins](https://github.com/linlannet/dsh-java-plugins) | Java native plugins (MySQL / OceanBase / Dameng / Mall) | Java 17 · Spring Boot · SPI | 0.2.2 |
 | [dsh-java-release](https://github.com/linlannet/dsh-java-release) | Ready-to-run release bundle | Shell · Spring Boot JAR · H2/MySQL | 0.2.2 |
+
+## Recent Updates & In Progress (2026-12)
+
+**Released / landed**
+
+- **dsh-desktop 0.2.3**: connector account authorization & diagnostics (aligned with dsh-java `ConnectorController`), EMIS enterprise OIDC login (PKCE + JWKS), session persistence across restarts; `ManagedRust` sidecar in agent runtime (auto-fallback to Rust when Java JAR is missing); `dsh://` deep links end-to-end; unified pure-LL logo with squircle Dock background; cross-platform CI (Windows/Linux/macOS signing branches); single icon-derivation rule across all platforms
+- **dsh-java 0.2.3**: connector controller & account system, OIDC resource server; Spring Boot 3.5.16 baseline
+- **dsh-rust 0.2.3**: HTTP/SSE + ReAct + SQLite replay; same contract as the Java harness, can be enabled as a desktop sidecar via `DSH_AGENT_RUNTIME=rust`
+- **dsh-mobile 0.2.2**: multi-platform shells consume a single desktop H5 artifact; iOS offline build script (`scripts/ios-build-offline.sh`) handles simulator builds without network or a Developer Team
+
+**In progress (working tree, unreleased)**
+
+- **Mobile UI (mobile shell, React artifact hosted by dsh-desktop)**: iOS / App Store-style redesign — large title with inline settings icon, Discover page as grouped rows (My Files / Digital Humans / Skills / Connectors), Projects entry temporarily removed from the bottom tab bar, settings rows switched from Chinese glyphs to Apple SF Symbols-style linear SVG icons; composer redesigned as a large rounded card (placeholder "Message or hold to speak…", ＋ / model chip / microphone / purple voice button); fixed the settings back-loop and the dead sub-section navigation
+- **Mobile H5 delivery chain**: `dsh-desktop npm run build` → `dsh-mobile npm run h5:meta` → `npm run deploy:h5` (matching content_hash across `h5-dist/` + `harmony/rawfile/h5/`) → rebuild the mobile app to embed the new UI
 
 ## Architecture
 
