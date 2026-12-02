@@ -1,6 +1,6 @@
 # Linlan · DSH JAVA/RUST · Desktop · Mobile · EFRAME · EMIS
 
-> 一套可独立运行的 Java Agent Harness 生态：服务端、插件、桌面端、多端壳与发行包。
+> 一套 **Java / Rust 双引擎独立底座** 的 Agent Harness 生态：两个引擎各自可独立运行，桌面端与多端壳按需接入；配套插件、Skills 与发行包。
 
 [中文](./README.md) | [English](README.en.md)
 
@@ -8,10 +8,10 @@
 
 | 仓库 | 定位 | 技术栈 | 版本 |
 | --- | --- | --- | --- |
-| [dsh-rust](https://github.com/linlannet/dsh-rust) | Rust 版 Agent Harness：HTTP/SSE 服务 + ReAct 闭环 + SQLite 持久化回放 | Rust 1.85 · Edition 2024 · Axum 0.8 · Tokio · rusqlite | 0.2.3 |
-| [dsh-desktop](https://github.com/linlannet/dsh-desktop) | 桌面工作台（内置 Agent Runtime） | Tauri 2 · React 19 · TypeScript | 0.2.3 |
+| [dsh-java](https://github.com/linlannet/dsh-java) | **Java 引擎底座**：可独立运行的 Agent Harness（服务端 + Web 控制台） | Java 17 · Spring Boot 3.5.16 · Maven | 0.2.3 |
+| [dsh-rust](https://github.com/linlannet/dsh-rust) | **Rust 引擎底座**：可独立运行的 Agent Harness（HTTP/SSE + ReAct + SQLite 回放） | Rust 1.85 · Edition 2024 · Axum 0.8 · Tokio · rusqlite | 0.2.3 |
+| [dsh-desktop](https://github.com/linlannet/dsh-desktop) | 桌面工作台（可选 Java / Rust 引擎，内置 Agent Runtime） | Tauri 2 · React 19 · TypeScript | 0.2.3 |
 | [dsh-mobile](https://github.com/linlannet/dsh-mobile) | Android / iOS / HarmonyOS / 小程序多端壳 | Tauri 2 Mobile · ArkWeb · Taro 4 | 0.2.2 |
-| [dsh-java](https://github.com/linlannet/dsh-java) | 可独立运行的 Agent Harness（服务端 + Web 控制台） | Java 17 · Spring Boot 3.5.16 · Maven | 0.2.3 |
 | [dsh-java-plugins](https://github.com/linlannet/dsh-java-plugins) | Java 原生插件集合（MySQL / OceanBase / Dameng / Mall） | Java 17 · Spring Boot · SPI | 0.2.2 |
 | [dsh-java-release](https://github.com/linlannet/dsh-java-release) | 可直接运行/发布的发行包 | Shell · Spring Boot JAR · H2/MySQL | 0.2.2 |
 
@@ -19,9 +19,9 @@
 
 **已发布 / 已落地**
 
-- **dsh-desktop 0.2.3**：连接器账号授权与诊断（对齐 dsh-java `ConnectorController`）、EMIS 企业身份 OIDC 登录（PKCE + JWKS）、登录态跨重启保持；智能体运行时新增 `ManagedRust` sidecar（Java JAR 缺失可自动回退 Rust）；深链 `dsh://` 全链路打通；LOGO 统一为纯 LL + Dock squircle 白底；CI 构建跨平台化（Windows/Linux/macOS 签名分支）；全端图标派生规则统一
-- **dsh-java 0.2.3**：连接器控制器与账号体系、OIDC 资源服务器；Spring Boot 3.5.16 基线
-- **dsh-rust 0.2.3**：HTTP/SSE + ReAct + SQLite 回放；与 Java 版同契约，可经 `DSH_AGENT_RUNTIME=rust` 作为 desktop sidecar 启用
+- **dsh-desktop 0.2.3**：连接器账号授权与诊断（对齐 dsh-java `ConnectorController`）、EMIS 企业身份 OIDC 登录（PKCE + JWKS）、登录态跨重启保持；智能体运行时支持 **Java / Rust 双引擎选择**（默认 Java JAR，`DSH_AGENT_RUNTIME=rust` 切到独立 Rust 引擎 sidecar）；深链 `dsh://` 全链路打通；LOGO 统一为纯 LL + Dock squircle 白底；CI 构建跨平台化（Windows/Linux/macOS 签名分支）；全端图标派生规则统一
+- **dsh-java 0.2.3**（Java 引擎底座）：连接器控制器与账号体系、OIDC 资源服务器；Spring Boot 3.5.16 基线；可独立运行
+- **dsh-rust 0.2.3**（Rust 引擎底座）：HTTP/SSE + ReAct + SQLite 回放；与 Java 引擎同契约、**独立实现、独立部署**，可单独运行，也可由 desktop 经 `DSH_AGENT_RUNTIME=rust` 接入
 - **dsh-mobile 0.2.2**：多端壳统一消费 desktop H5 产物；iOS 离线构建脚本（`scripts/ios-build-offline.sh`）解决无网络 / 无 Developer Team 环境下的模拟器构建
 
 **正在开发（working tree，尚未发版）**
@@ -32,13 +32,21 @@
 ## 架构关系
 
 ```mermaid
-flowchart LR
-  Desktop["dsh-desktop\n(Tauri 2 + React)"] -->|内嵌/远程 HTTP+SSE| Server["dsh-java\n(Java Agent Harness)"]
-  Mobile["dsh-mobile\n(Tauri / ArkWeb / 小程序)"] -->|设备配对 + Bearer| Server
-  Server --> Plugins["dsh-java-plugins"]
-  Server --> Skills["内置 Skills\n(dsh-onto-team / md-wecan / read-smart)"]
-  Release["dsh-java-release"] -->|拷贝构件| Server
-  Rust["dsh-rust\n(Rust Agent Harness · 8090)"] -. 同一 Harness 契约的 Rust 实现 .-> Server
+flowchart TB
+  Desktop["dsh-desktop\n(Tauri 2 + React)"]
+  Mobile["dsh-mobile\n(Tauri / ArkWeb / 小程序)"]
+  subgraph E["Agent Harness 双引擎（独立底座，各自可独立运行）"]
+    Java["dsh-java\nJava 引擎 · 8090\nSpring Boot + Web 控制台"]
+    Rust["dsh-rust\nRust 引擎 · 8090\nAxum + Tokio + SQLite"]
+  end
+  Desktop -->|默认 Java JAR / 远程 HTTP+SSE| Java
+  Desktop -->|DSH_AGENT_RUNTIME=rust · sidecar| Rust
+  Mobile -->|设备配对 + Bearer| Java
+  Mobile -. 可选接入 .-> Rust
+  Java --> Plugins["dsh-java-plugins"]
+  Java --> Skills["内置 Skills\n(dsh-onto-team / md-wecan / read-smart)"]
+  Release["dsh-java-release"] -->|拷贝构件| Java
+  Java <-. 同契约 · 独立实现 .-> Rust
 ```
 
 ## 快速开始
@@ -58,24 +66,26 @@ cd dsh-java-release
 - Java 原生 / Node sidecar / MCP 三种扩展方式
 - 事件溯源会话，可回放、可审计
 - 桌面、移动、鸿蒙、小程序共用同一份 UI 产物，一套业务多端落地
-- Harness 双语言实现：Java（`dsh-java`）与 Rust（`dsh-rust`），同契约独立演进
+- **Agent Harness 双引擎独立底座**：Java（`dsh-java`）与 Rust（`dsh-rust`）各自独立运行、独立部署，同契约、双引擎可选接入，而非主从或复刻关系
 
 ## 本体知识工程（Ontology 生态）
 
-本体知识工程以 **deepseek-harness** Agent Harness 为基座。`dsh-java`（Java）、`dsh-rust`（Rust）、`dsh-ontology`（Python）是该基座的三语言复刻版本。在此基座之上构建本体双栈：`dsh-java-ontology`（Java 平台层，依赖 `dsh-java`）扩展 `dsh-ontolab-siis`（Java SIIS 项目层）；`dsh-ontology`（Python 平台层）扩展 `dsh-ontots-siis`（Python SIIS 项目层）。Java 与 Python 两栈为双栈对等实现（同契约、同表结构）。
+本体知识工程以 **deepseek-harness** 为参考基线；DSH 家族自身采用 **Java（`dsh-java`）/ Rust（`dsh-rust`）双引擎独立底座**——两者不是复刻或从属，而是各自可独立运行的 Agent Harness，共享同一套工具契约。`dsh-ontology`（Python）是 deepseek-harness 的 Python 实现。在此之上构建本体双栈：`dsh-java-ontology`（Java 平台层，依赖 Java 引擎 `dsh-java`）扩展 `dsh-ontolab-siis`（Java SIIS 项目层）；`dsh-ontology`（Python 平台层，依赖 deepseek-harness）扩展 `dsh-ontots-siis`（Python SIIS 项目层）。Java 与 Python 两栈为双栈对等实现（同契约、同表结构）。
 
 ```mermaid
 flowchart TB
-  DH["deepseek-harness<br>(Agent Harness 基座)"]
-  JAVA["dsh-java<br>(deepseek-harness 的 Java 复刻)"]
+  DH["deepseek-harness<br>(参考基线 · Python)"]
+  JAVA["dsh-java<br>Java 引擎底座 · 独立运行"]
+  RUST["dsh-rust<br>Rust 引擎底座 · 独立运行"]
   JO["dsh-java-ontology<br>Java 平台层 · 8100"]
   JS["dsh-ontolab-siis<br>Java SIIS 项目层 · 8101"]
   PO["dsh-ontology<br>Python 平台层 · 8093"]
   PS["dsh-ontots-siis<br>Python SIIS 项目层 · 8094"]
-  JAVA -->|Java 复刻| DH
-  JO -->|依赖| JAVA
+  JAVA -. 同契约双引擎 .-> RUST
+  DH -. Python 实现 .-> PO
+  JO -->|依赖 Java 引擎| JAVA
   JO -->|扩展| JS
-  PO -->|Python 复刻 · 依赖| DH
+  PO -->|依赖| DH
   PO -->|扩展| PS
   JO -. 双栈对等 .-> PO
   JS -. 双栈对等 .-> PS

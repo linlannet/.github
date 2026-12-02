@@ -1,6 +1,6 @@
 # Linlan · DSH JAVA/RUST · Desktop · Mobile · EFRAME · EMIS
 
-> A self-contained Java Agent Harness ecosystem: server, plugins, desktop client, multi-platform shells and release bundle.
+> An Agent Harness ecosystem built on **two independent engine backends (Java + Rust)**: each engine runs standalone, clients connect to either on demand, with plugins, skills and release bundles.
 
 [中文](README.md) | English
 
@@ -8,10 +8,10 @@
 
 | Repository | Positioning | Stack | Version |
 | --- | --- | --- | --- |
-| [dsh-rust](https://github.com/linlannet/dsh-rust) | Rust Agent Harness: HTTP/SSE service + ReAct loop + SQLite persistence/replay | Rust 1.85 · Edition 2024 · Axum 0.8 · Tokio · rusqlite | 0.2.3 |
-| [dsh-desktop](https://github.com/linlannet/dsh-desktop) | Desktop workbench with bundled agent runtime | Tauri 2 · React 19 · TypeScript | 0.2.3 |
+| [dsh-java](https://github.com/linlannet/dsh-java) | **Java engine backend**: self-contained Agent Harness (server + web console) | Java 17 · Spring Boot 3.5.16 · Maven | 0.2.3 |
+| [dsh-rust](https://github.com/linlannet/dsh-rust) | **Rust engine backend**: self-contained Agent Harness (HTTP/SSE + ReAct + SQLite replay) | Rust 1.85 · Edition 2024 · Axum 0.8 · Tokio · rusqlite | 0.2.3 |
+| [dsh-desktop](https://github.com/linlannet/dsh-desktop) | Desktop workbench (optional Java / Rust engine, bundled agent runtime) | Tauri 2 · React 19 · TypeScript | 0.2.3 |
 | [dsh-mobile](https://github.com/linlannet/dsh-mobile) | Multi-platform shells: Android / iOS / HarmonyOS / mini-program | Tauri 2 Mobile · ArkWeb · Taro 4 | 0.2.2 |
-| [dsh-java](https://github.com/linlannet/dsh-java) | Self-contained Agent Harness (server + web console) | Java 17 · Spring Boot 3.5.16 · Maven | 0.2.3 |
 | [dsh-java-plugins](https://github.com/linlannet/dsh-java-plugins) | Java native plugins (MySQL / OceanBase / Dameng / Mall) | Java 17 · Spring Boot · SPI | 0.2.2 |
 | [dsh-java-release](https://github.com/linlannet/dsh-java-release) | Ready-to-run release bundle | Shell · Spring Boot JAR · H2/MySQL | 0.2.2 |
 
@@ -19,9 +19,9 @@
 
 **Released / landed**
 
-- **dsh-desktop 0.2.3**: connector account authorization & diagnostics (aligned with dsh-java `ConnectorController`), EMIS enterprise OIDC login (PKCE + JWKS), session persistence across restarts; `ManagedRust` sidecar in agent runtime (auto-fallback to Rust when Java JAR is missing); `dsh://` deep links end-to-end; unified pure-LL logo with squircle Dock background; cross-platform CI (Windows/Linux/macOS signing branches); single icon-derivation rule across all platforms
-- **dsh-java 0.2.3**: connector controller & account system, OIDC resource server; Spring Boot 3.5.16 baseline
-- **dsh-rust 0.2.3**: HTTP/SSE + ReAct + SQLite replay; same contract as the Java harness, can be enabled as a desktop sidecar via `DSH_AGENT_RUNTIME=rust`
+- **dsh-desktop 0.2.3**: connector account authorization & diagnostics (aligned with dsh-java `ConnectorController`), EMIS enterprise OIDC login (PKCE + JWKS), session persistence across restarts; agent runtime supports **Java / Rust dual-engine selection** (Java JAR by default, `DSH_AGENT_RUNTIME=rust` switches to the independent Rust engine sidecar); `dsh://` deep links end-to-end; unified pure-LL logo with squircle Dock background; cross-platform CI (Windows/Linux/macOS signing branches); single icon-derivation rule across all platforms
+- **dsh-java 0.2.3** (Java engine backend): connector controller & account system, OIDC resource server; Spring Boot 3.5.16 baseline; runs standalone
+- **dsh-rust 0.2.3** (Rust engine backend): HTTP/SSE + ReAct + SQLite replay; same contract as the Java engine but **independently implemented and deployed**, runnable on its own or connectable from desktop via `DSH_AGENT_RUNTIME=rust`
 - **dsh-mobile 0.2.2**: multi-platform shells consume a single desktop H5 artifact; iOS offline build script (`scripts/ios-build-offline.sh`) handles simulator builds without network or a Developer Team
 
 **In progress (working tree, unreleased)**
@@ -32,13 +32,21 @@
 ## Architecture
 
 ```mermaid
-flowchart LR
-  Desktop["dsh-desktop\n(Tauri 2 + React)"] -->|local/remote HTTP+SSE| Server["dsh-java\n(Java Agent Harness)"]
-  Mobile["dsh-mobile\n(Tauri / ArkWeb / mini-program)"] -->|device pairing + Bearer| Server
-  Server --> Plugins["dsh-java-plugins"]
-  Server --> Skills["Built-in skills\n(dsh-onto-team / md-wecan / read-smart)"]
-  Release["dsh-java-release"] -->|copy artifacts| Server
-  Rust["dsh-rust\n(Rust Agent Harness · 8090)"] -. Rust implementation of the same Harness contract .-> Server
+flowchart TB
+  Desktop["dsh-desktop\n(Tauri 2 + React)"]
+  Mobile["dsh-mobile\n(Tauri / ArkWeb / mini-program)"]
+  subgraph E["Agent Harness dual engines (independent backends, each runnable standalone)"]
+    Java["dsh-java\nJava engine · 8090\nSpring Boot + web console"]
+    Rust["dsh-rust\nRust engine · 8090\nAxum + Tokio + SQLite"]
+  end
+  Desktop -->|default Java JAR / remote HTTP+SSE| Java
+  Desktop -->|DSH_AGENT_RUNTIME=rust · sidecar| Rust
+  Mobile -->|device pairing + Bearer| Java
+  Mobile -. optional .-> Rust
+  Java --> Plugins["dsh-java-plugins"]
+  Java --> Skills["Built-in skills\n(dsh-onto-team / md-wecan / read-smart)"]
+  Release["dsh-java-release"] -->|copy artifacts| Java
+  Java <-. same contract · independent implementation .-> Rust
 ```
 
 ## Quick Start
@@ -58,24 +66,26 @@ cd dsh-java-release
 - Three extension modes: Java native, Node sidecar, MCP
 - Event-sourced sessions — replayable and auditable
 - One UI artifact shared by desktop, mobile, HarmonyOS and mini-program
-- Dual-language Harness implementations: Java (`dsh-java`) and Rust (`dsh-rust`), evolving independently on the same contract
+- **Dual-engine independent Harness backends**: Java (`dsh-java`) and Rust (`dsh-rust`) each run and deploy standalone — same contract, two selectable engines, not a master/slave or port relationship
 
 ## Ontology Knowledge Engineering (Ontology Ecosystem)
 
-The ontology knowledge engineering is built on the **deepseek-harness** Agent Harness. `dsh-java` (Java), `dsh-rust` (Rust) and `dsh-ontology` (Python) are its three language re-implementations. On top of these harnesses sit the ontology stacks: `dsh-java-ontology` (Java platform, depends on `dsh-java`) extends `dsh-ontolab-siis` (Java SIIS); `dsh-ontology` (Python platform) extends `dsh-ontots-siis` (Python SIIS). The Java and Python stacks are dual-stack peers — same contract, same tables.
+Ontology knowledge engineering uses **deepseek-harness** as a reference baseline; the DSH family itself runs on **two independent engine backends — Java (`dsh-java`) and Rust (`dsh-rust`)** — which are not ports or subordinates but standalone Agent Harnesses sharing one tool contract. `dsh-ontology` (Python) is the Python implementation of deepseek-harness. On top sit the ontology stacks: `dsh-java-ontology` (Java platform, depends on the Java engine `dsh-java`) extends `dsh-ontolab-siis` (Java SIIS); `dsh-ontology` (Python platform, depends on deepseek-harness) extends `dsh-ontots-siis` (Python SIIS). Java and Python stacks are dual-stack peers — same contract, same tables.
 
 ```mermaid
 flowchart TB
-  DH["deepseek-harness<br>(Agent Harness base)"]
-  JAVA["dsh-java<br>(Java re-implementation of deepseek-harness)"]
+  DH["deepseek-harness<br>(reference baseline · Python)"]
+  JAVA["dsh-java<br>Java engine backend · standalone"]
+  RUST["dsh-rust<br>Rust engine backend · standalone"]
   JO["dsh-java-ontology<br>Java platform · 8100"]
   JS["dsh-ontolab-siis<br>Java SIIS project · 8101"]
   PO["dsh-ontology<br>Python platform · 8093"]
   PS["dsh-ontots-siis<br>Python SIIS project · 8094"]
-  JAVA -->|Java port| DH
-  JO -->|depends on| JAVA
+  JAVA -. same-contract dual engines .-> RUST
+  DH -. Python implementation .-> PO
+  JO -->|depends on Java engine| JAVA
   JO -->|extends| JS
-  PO -->|Python port · depends on| DH
+  PO -->|depends on| DH
   PO -->|extends| PS
   JO -. dual-stack peer .-> PO
   JS -. dual-stack peer .-> PS
